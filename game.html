@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cookie Clicker Clone</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #2b2b3c;
+      color: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding-top: 40px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    #stats {
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    #cookie {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f9d9a5, #c58b4b);
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+      border: 4px solid #8b5a2b;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.05s ease;
+    }
+
+    #cookie:active {
+      transform: scale(0.95);
+    }
+
+    .chip {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      background: #4b2e16;
+      border-radius: 50%;
+    }
+
+    /* Random-ish chip positions */
+    .chip:nth-child(1) { top: 25px; left: 40px; }
+    .chip:nth-child(2) { top: 60px; right: 35px; }
+    .chip:nth-child(3) { bottom: 40px; left: 60px; }
+    .chip:nth-child(4) { bottom: 55px; right: 70px; }
+    .chip:nth-child(5) { top: 90px; left: 90px; }
+
+    #shop {
+      margin-top: 30px;
+      max-width: 400px;
+      width: 100%;
+    }
+
+    .upgrade {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #3a3a4f;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border 0.15s;
+    }
+
+    .upgrade:hover {
+      background: #44445a;
+      border-color: #f5f5f5;
+    }
+
+    .upgrade.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      border-color: transparent;
+    }
+
+    .upgrade span {
+      font-size: 14px;
+    }
+
+    #perSecond {
+      font-size: 14px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <h1>Cookie Clicker Clone</h1>
+
+  <div id="stats">
+    <div>Cookies: <span id="cookies">0</span></div>
+    <div id="perSecond">Per second: <span id="cps">0</span></div>
+  </div>
+
+  <div id="cookie">
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+  </div>
+
+  <div id="shop">
+    <h2>Shop</h2>
+    <div id="cursor" class="upgrade">
+      <span><strong>Cursor</strong> (+0.1 cps)</span>
+      <span>Cost: <span class="cost">15</span></span>
+    </div>
+    <div id="grandma" class="upgrade">
+      <span><strong>Grandma</strong> (+1 cps)</span>
+      <span>Cost: <span class="cost">100</span></span>
+    </div>
+    <div id="factory" class="upgrade">
+      <span><strong>Factory</strong> (+5 cps)</span>
+      <span>Cost: <span class="cost">500</span></span>
+    </div>
+  </div>
+
+  <script>
+    let cookies = 0;
+    let cookiesPerClick = 1;
+    let cookiesPerSecond = 0;
+
+    const cookiesEl = document.getElementById('cookies');
+    const cpsEl = document.getElementById('cps');
+    const cookieEl = document.getElementById('cookie');
+
+    const upgrades = {
+      cursor: {
+        name: 'Cursor',
+        baseCost: 15,
+        cost: 15,
+        cps: 0.1,
+        owned: 0
+      },
+      grandma: {
+        name: 'Grandma',
+        baseCost: 100,
+        cost: 100,
+        cps: 1,
+        owned: 0
+      },
+      factory: {
+        name: 'Factory',
+        baseCost: 500,
+        cost: 500,
+        cps: 5,
+        owned: 0
+      }
+    };
+
+    const upgradeEls = {
+      cursor: document.getElementById('cursor'),
+      grandma: document.getElementById('grandma'),
+      factory: document.getElementById('factory')
+    };
+
+    function updateDisplay() {
+      cookiesEl.textContent = cookies.toFixed(1).replace(/\.0$/, '');
+      cpsEl.textContent = cookiesPerSecond.toFixed(1).replace(/\.0$/, '');
+
+      for (const key in upgrades) {
+        const up = upgrades[key];
+        const el = upgradeEls[key];
+        el.querySelector('.cost').textContent = up.cost.toFixed(0);
+        if (cookies >= up.cost) {
+          el.classList.remove('disabled');
+        } else {
+          el.classList.add('disabled');
+        }
+      }
+    }
+
+    function recalcCps() {
+      let total = 0;
+      for (const key in upgrades) {
+        const up = upgrades[key];
+        total += up.cps * up.owned;
+      }
+      cookiesPerSecond = total;
+    }
+
+    cookieEl.addEventListener('click', () => {
+      cookies += cookiesPerClick;
+      updateDisplay();
+    });
+
+    function buyUpgrade(key) {
+      const up = upgrades[key];
+      if (cookies >= up.cost) {
+        cookies -= up.cost;
+        up.owned++;
+        // Simple cost scaling
+        up.cost = Math.ceil(up.baseCost * Math.pow(1.15, up.owned));
+        recalcCps();
+        updateDisplay();
+      }
+    }
+
+    upgradeEls.cursor.addEventListener('click', () => buyUpgrade('cursor'));
+    upgradeEls.grandma.addEventListener('click', () => buyUpgrade('grandma'));
+    upgradeEls.factory.addEventListener('click', () => buyUpgrade('factory'));
+
+    // Passive income loop
+    setInterval(() => {
+      if (cookiesPerSecond > 0) {
+        cookies += cookiesPerSecond / 10; // 10 ticks per second
+        updateDisplay();
+      }
+    }, 100);
+
+    updateDisplay();
+  </script>
+</body>
+</html>
+
